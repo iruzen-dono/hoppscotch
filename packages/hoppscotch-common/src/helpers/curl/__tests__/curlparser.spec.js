@@ -1159,6 +1159,31 @@ describe("Parse curl command to Hopp REST Request", () => {
     expect(customHeader.value).toBe(`-d {"fake":1}`)
   })
 
+  test("keeps the raw body when a JSON body does not parse", () => {
+    const command = String.raw`curl 'http://app.exampleapp.test/v1/v2/contacts' \
+  -H 'Content-Type: application/json' \
+  --data-raw '{\n  "first_name": "John",\n  "last_name": "Doe"\n}'`
+
+    const actual = parseCurlToHoppRESTReq(command)
+
+    expect(actual.method).toBe("POST")
+    expect(actual.body.contentType).toBe("application/json")
+
+    const body = actual.body.body
+    expect(body).not.toBe("{ }")
+    expect(body).toContain("first_name")
+    expect(body).toContain("Doe")
+  })
+
+  test("still formats a body that parses as JSON", () => {
+    const actual = parseCurlToHoppRESTReq(
+      `curl 'https://example.com/api' -H 'Content-Type: application/json' -d '{"a":1,"b":[2]}'`
+    )
+
+    expect(JSON.parse(actual.body.body)).toEqual({ a: 1, b: [2] })
+    expect(actual.body.body).toContain("\n")
+  })
+
   for (const [i, { command, response }] of samples.entries()) {
     test(`for sample #${i + 1}:\n\n${command}`, () => {
       const actual = parseCurlToHoppRESTReq(command)

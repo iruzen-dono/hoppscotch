@@ -159,11 +159,16 @@ const getXMLBody = (rawData: string) =>
     O.alt(() => O.some(rawData))
   )
 
-const getFormattedJSON = flow(
-  safeParseJSON,
-  O.map((parsedJSON) => JSON.stringify(parsedJSON, null, 2)),
-  O.getOrElse(() => "{ }")
-)
+const getFormattedJSON = (rawData: string) =>
+  pipe(
+    safeParseJSON(rawData),
+    O.map((parsedJSON) => JSON.stringify(parsedJSON, null, 2)),
+    // When the declared content type is JSON but the body does not parse
+    // (escaped newlines, a truncated paste, a JSON5-ish payload), keep the
+    // raw text instead of replacing it with `{ }`, which silently deleted
+    // the body the user imported.
+    O.getOrElse(() => rawData)
+  )
 
 const getXWWWFormUrlEncodedBody = flow(
   decodeURIComponent,
